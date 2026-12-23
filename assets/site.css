@@ -334,6 +334,15 @@ html.cursor-on .cur-tag.on{display:block}
   .hero-card,.hero-cap{width:calc(100% - 2*var(--hero-gut))}
   .hero-card{flex:1 0 0;height:1px;padding:60px max(4px,calc(20px + .5vw - var(--hero-gut))) 40px}   /* the side padding gives back what the card lost, so the text and reels inside stay as wide as they were */
   .hero-in{flex:1 0 0;justify-content:center;gap:20px;padding:21px 21px 100px}
+  /* the black card is exactly the first screen: from under the header to 8px above the bottom of what the browser shows with its bars on.
+     (svh is that visible height. Plain vh also counts the space behind a phone browser's address bar and toolbar, which pushed the card's end off the screen.)
+     --room is how much taller than 660px the screen is, up to 240px: the paddings above and below the text grow with it, from 48px in all to the full 221px.
+     On a screen too short even for that, the card grows to fit the text and reels, so nothing is ever cut off */
+  @supports (height:100svh){
+    .hero{--room:clamp(0px,calc(100svh - 660px),240px);height:auto;min-height:calc(100svh - 60px - var(--hero-gut))}
+    .hero-card{flex:1 0 auto;height:auto;padding-top:calc(16px + .183*var(--room));padding-bottom:calc(12px + .117*var(--room))}
+    .hero-in{flex:1 0 auto;padding-top:calc(8px + .054*var(--room));padding-bottom:calc(12px + .367*var(--room))}
+  }
   .hero h1{width:110%;font-size:29px;line-height:1.1}
   .hero-sub{width:80%;font-size:14px;line-height:21px}
   .hero-cta{height:auto}
