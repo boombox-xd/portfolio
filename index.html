@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satya Nayak | Design &amp; Edit Portfolio</title>
+<meta name="description" content="Senior Video Editor at Think School, Mumbai. Designer since 2022, editor since 2023, still both.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Satya Nayak | Design &amp; Edit Portfolio">
+<meta property="og:description" content="Senior Video Editor at Think School, Mumbai. Designer since 2022, editor since 2023, still both.">
+<meta property="og:url" content="https://boombox-xd.github.io/portfolio/">
+<meta property="og:image" content="https://boombox-xd.github.io/portfolio/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://boombox-xd.github.io/portfolio/">
+<meta name="theme-color" content="#f7f6f2">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/neue-montreal-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/fragment-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/neue-montreal-medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/neue-montreal-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-display-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script>
+/* Settings. Fill in the five contact links (leave one empty and that word stays plain text).
+   "media" is the folder or web address the video clips are served from.
+   "smooth" is how long, in seconds, the page glides after each turn of the mouse wheel (0 turns the glide off).
+   "loader" is how many seconds the opening "LOADING THE REEL" screen runs before it lifts (0 turns that screen off).
+   "loaderOnce": true shows that screen only the first time in a visit, false shows it every time the page loads. */
+window.SITE = {
+  media: "media/",
+  smooth: 0.5,
+  loader: 5,
+  loaderOnce: false,
+  links: {
+    mail: "",
+    linkedin: "",
+    instagram: "",
+    whatsapp: "",
+    call: ""
+  },
+  long: {"qcm":[2400,2400,2400,2400,2400,1085],"othrwyse":[2400,2400,2400,2400,2104],"daigraph":[2400,2400,2400,2400,2400,2400,578],"curette":[2400,2400,2400,2400,41],"openclip":[2400,2400,2400,2400,2400,2400,630]}
+};
+</script>
+<script src="assets/site.js" defer></script>
+</head>
+<body id="top">
+<script>
+/* The opening screen: an editing timeline whose yellow playhead runs to the end, then the whole screen lifts away.
+   build.py places this script at the very top of the page, so the screen is there from the first frame and does not
+   wait for the rest of the page's script. Its look is in site.css (the .pre rules).
+   Settings, in index.html: SITE.loader = seconds the playhead takes (0 = no opening screen), SITE.loaderOnce = once per visit. */
+(function (win, doc) {
+  "use strict";
+  var S = win.SITE || {}, secs = +S.loader || 0, body = doc.body, html = doc.documentElement;
+  if (!(secs > 0) || !body || !win.requestAnimationFrame) return;
+  var SEEN = "scrub-preloader-seen";
+  try { if (S.loaderOnce && win.sessionStorage.getItem(SEEN) === "1") return; } catch (e) {}
+  var calm = false;
+  try { calm = win.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+  var REEL = 45, START = 7;                       // the timeline stands for a 45-second reel; the playhead starts 7% in
+  var LANES = {                                   // [name, left %, width %]
+    fx: [["ADJUSTMENT LAYER", 0, 46], ["SPEED RAMP", 49, 13], ["LUT \u00b7 KODAK 2383", 65, 35]],
+    text: [["TITLE", 2.5, 13], ["SUBTEXT", 30, 13], ["END CARD", 76, 14]],
+    video: [["A001.MOV", 0, 20], ["B002.MOV", 20.6, 23.4], ["C003.MOV", 44.6, 22], ["D004.MOV", 67.2, 32.8]],
+    sfx: [["WHOOSH_01", 0, 7.5], ["HIT_02", 20, 6.5], ["RISER_LONG", 39.5, 13], ["IMPACT", 66.5, 8.5]]
+  };
+  var WAVE = [];
+  for (var n = 0; n < 160; n++) WAVE.push(3 + Math.round(Math.abs(Math.sin(n * 0.37) * 0.6 + Math.sin(n * 1.7) * 0.3 + Math.sin(n * 0.05) * 0.4) * 16));
+
+  function el(cls, parent, text) {
+    var d = doc.createElement("div");
+    d.className = cls;
+    if (text !== undefined) d.textContent = text;
+    if (parent) parent.appendChild(d);
+    return d;
+  }
+  function two(x) { return x < 10 ? "0" + x : String(x); }
+
+  var root = el("pre"), stage = el("pre-stage", root);
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-modal", "true");
+  root.setAttribute("aria-label", "Portfolio loading");
+  root.tabIndex = -1;
+  stage.setAttribute("aria-hidden", "true");
+
+  var v = START, phase = "idle", compact = null, scaleNow = 0, clips = [], bars = [], head, badge, fill, knob, pct, lastCode = "", lastPct = "", half = 0;
+
+  /* the picture: built again only when the window crosses the phone width, where the timeline has fewer rows */
+  function build(small) {
+    compact = small;
+    stage.textContent = "";
+    stage.className = "pre-stage" + (small ? " c" : "");
+    clips = []; bars = []; lastCode = lastPct = ""; half = 0;
+    var trackW = small ? 664 : 736, i, t;
+
+    var tw = el("pre-tw", stage);
+    el("pre-title", tw, "Scrub to the end");
+    el("pre-hint", tw, "LOADING THE REEL");
+
+    var tl = el("pre-tl", stage), ruler = el("pre-ruler", tl), marks = small ? 5 : 9;
+    for (i = 1; i <= marks; i++) {
+      t = Math.round(REEL * i / marks);
+      el("pre-mark pre-mono", ruler, two(Math.floor(t / 60)) + ":" + two(t % 60)).style.left = (i / marks * 100) + "%";
+    }
+    var ticks = el("pre-ticks", ruler), count = small ? 25 : 45;
+    for (i = 0; i <= count; i++) el(i % 5 === 0 ? "pre-tick big" : "pre-tick", ticks);
+    el("pre-rline", ruler);
+
+    var rows = el("pre-rows", tl);
+    function lane(kind) {
+      var row = el("pre-row", rows);
+      LANES[kind].forEach(function (c) {
+        var cls = "pre-clip " + kind, clip = el(cls, row), label;
+        clip.style.left = c[1] + "%"; clip.style.width = c[2] + "%";
+        el("pre-top", clip);
+        if (kind === "video") el("pre-thumb", clip);
+        label = el("pre-name", clip);
+        if (kind === "text") el("pre-t", label, "T");
+        label.appendChild(doc.createTextNode(c[0]));
+        clips.push({ el: clip, cls: cls, l: c[1], w: c[2], k: -1 });
+      });
+    }
+    if (!small) lane("fx");
+    lane("text");
+    lane("video");
+    var audio = el("pre-audio", el("pre-row", rows));
+    el("pre-top", audio);
+    el("pre-name", audio, "MUSIC_BED.WAV");
+    var wave = el("pre-wave", audio), waveAt = small ? 78 : 96;
+    for (i = 0; i < 160; i++) {
+      if (small && i % 2 === 1) continue;
+      var bar = el("pre-bar", wave);
+      bar.style.height = Math.max(2, Math.round(WAVE[i] * 0.7)) + "px";
+      bars.push({ el: bar, p: (waveAt + i / 159 * (trackW - waveAt - 6)) / trackW * 100, on: false });
+    }
+    if (!small) lane("sfx");
+
+    head = el("pre-head", tl);
+    badge = el("pre-badge pre-mono", head);
+    el("pre-tri", head);
+
+    var scrub = el("pre-scrub", stage);
+    el("pre-line", scrub);
+    fill = el("pre-line pre-fill", scrub);
+    knob = el("pre-knob", scrub);
+    pct = el("pre-pct pre-mono", scrub);
+    paint();
+  }
+
+  function paint() {
+    var done = phase !== "idle", i, c, b, on, past, key;
+    for (i = 0; i < clips.length; i++) {
+      c = clips[i];
+      on = done || (v > c.l && v < c.l + c.w);
+      past = done || v >= c.l + c.w;
+      key = (on ? 1 : 0) + (past ? 2 : 0);
+      if (key !== c.k) { c.k = key; c.el.className = c.cls + (on ? " on" : "") + (past ? " past" : ""); }
+    }
+    for (i = 0; i < bars.length; i++) {
+      b = bars[i];
+      on = done || b.p <= v;
+      if (on !== b.on) { b.on = on; b.el.className = on ? "pre-bar on" : "pre-bar"; }
+    }
+    var f = Math.round(v / 100 * REEL * 24);                                  // the timecode, at 24 frames a second
+    var code = "00:" + two(Math.floor(f / 24 / 60)) + ":" + two(Math.floor(f / 24) % 60) + ":" + two(f % 24);
+    if (code !== lastCode) badge.textContent = lastCode = code;
+    var p = Math.round(v) + "%";
+    if (p !== lastPct) pct.textContent = lastPct = p;
+    head.style.left = knob.style.left = fill.style.width = v + "%";
+    if (compact) {                                                            // on a phone the timecode would run off the right edge near the end: keep it on screen
+      if (!half) half = badge.offsetWidth / 2;
+      var over = 28 + v / 100 * 664 + (half || 54) - 712;
+      badge.style.marginLeft = over > 0 ? -over + "px" : "";
+    }
+  }
+
+  /* the stage is drawn at 1280 x 720 (720 x 640 on a phone) and scaled to fit the window */
+  function fit() {
+    var w = Math.max(1, win.innerWidth || html.clientWidth), h = Math.max(1, win.innerHeight || html.clientHeight), small = w < 760;
+    if (small !== compact) build(small);
+    var s = Math.min(1.1, w / (small ? 720 : 1280), h / (small ? 640 : 720));
+    if (s !== scaleNow) { scaleNow = s; stage.style.transform = "scale(" + s + ")"; }
+  }
+
+  /* while it is up the page behind holds still at the top, and the keyboard cannot reach it */
+  var toTop = !(win.location.hash && win.location.hash !== "#top");
+  function stopMove(e) {
+    if (e.ctrlKey) return;                                                    // the browser's own zoom stays available
+    if (e.cancelable) e.preventDefault();
+    e.stopPropagation();
+  }
+  function stopKey(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === " " || k === "Spacebar" || k === "Tab" || k === "PageUp" || k === "PageDown" || k === "ArrowUp" || k === "ArrowDown" || k === "Home" || k === "End") { e.preventDefault(); e.stopPropagation(); }
+  }
+  function home() { if (toTop && (win.scrollY || win.pageYOffset)) win.scrollTo(0, 0); }
+  function behind(off) {
+    var list = doc.querySelectorAll("body > header, body > main, body > footer");
+    for (var i = 0; i < list.length; i++) { if (off) list[i].setAttribute("inert", ""); else list[i].removeAttribute("inert"); }
+  }
+  function ready() { if (phase !== "gone") { behind(true); home(); } }
+  var stop = { passive: false, capture: true };
+  win.addEventListener("wheel", stopMove, stop);
+  win.addEventListener("touchmove", stopMove, stop);
+  win.addEventListener("keydown", stopKey, true);
+  win.addEventListener("scroll", home, { passive: true });
+  win.addEventListener("resize", fit);
+  win.addEventListener("pageshow", home);
+  doc.addEventListener("DOMContentLoaded", ready);
+  try { if (toTop && "scrollRestoration" in win.history) win.history.scrollRestoration = "manual"; } catch (e) {}
+
+  var raf = 0, timer = 0, t0 = win.performance && win.performance.now ? win.performance.now() : 0;
+  function gone() {
+    if (phase === "gone") return;
+    phase = "gone";
+    win.clearTimeout(timer);
+    win.removeEventListener("wheel", stopMove, stop);
+    win.removeEventListener("touchmove", stopMove, stop);
+    win.removeEventListener("keydown", stopKey, true);
+    win.removeEventListener("scroll", home);
+    win.removeEventListener("resize", fit);
+    win.removeEventListener("pageshow", home);
+    doc.removeEventListener("DOMContentLoaded", ready);
+    behind(false);
+    if (root.parentNode) root.parentNode.removeChild(root);
+    html.classList.remove("pre-on");
+  }
+  function lift() {
+    if (phase !== "done") return;
+    phase = "exit";
+    if (calm) { gone(); return; }
+    root.classList.add("out");
+    timer = win.setTimeout(gone, 1400);                                       // in case the end of the move is never reported
+  }
+  function finish() {
+    if (phase !== "idle") return;
+    phase = "done";
+    v = 100;
+    paint();                                                                  // every clip lights up
+    try { if (S.loaderOnce) win.sessionStorage.setItem(SEEN, "1"); } catch (e) {}
+    timer = win.setTimeout(lift, calm ? 150 : 750);
+  }
+  function step(now) {
+    raf = 0;
+    if (phase !== "idle") return;
+    var t = Math.min(1, Math.max(0, (now - t0) / (secs * 1000)));
+    v = START + (100 - START) * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    paint();
+    if (t < 1) raf = win.requestAnimationFrame(step); else finish();
+  }
+  root.addEventListener("transitionend", function (e) { if (phase === "exit" && e.target === root) gone(); });
+
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { half = 0; });   // the timecode's width is measured again once its font is in
+  html.classList.add("pre-on");
+  fit();
+  body.insertBefore(root, body.firstChild);
+  home();
+  try { root.focus({ preventScroll: true }); } catch (e) {}
+  raf = win.requestAnimationFrame(step);
+})(window, document);
+</script>
+
+<header class="hdr">
+  <a class="brand" href="#top" aria-label="Satya Nayak, back to top"><i></i><b>Satya Nayak</b></a>
+  <div class="hdr-r">
+    <p class="hdr-tag"><span>Design &amp;<br>Edit Portfolio</span></p>
+    <a class="btn-dark" href="#contact">Get in touch</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ========== Hero ========== -->
+  <section class="hero">
+    <div class="hero-cap" aria-hidden="true"></div>
+    <div class="hero-card">
+      <div class="hero-in">
+        <div class="dots"></div>
+        <h1>Nothing good happens after 2 AM. Except renders.</h1>
+        <p class="hero-sub">Ted’s mother might be right about everything else, but creativity is the exception. So is the re-render after spotting a typo at 2:41. And let’s not argue about this.</p>
+        <div class="hero-cta"><a class="btn-y" href="#contact"><span>Get in touch</span><i><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h9M6.5 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></a></div>
+        <div class="hero-gap"></div>
+        <div class="reels-wrap">
+          <div class="reels ticker" data-speed="42" data-hover="0.5" aria-hidden="true">
+            <div class="ticker-track">
+          <div class="reel vid" data-v="reel-01"><img src="media/reel-01.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-02"><img src="media/reel-02.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-03"><img src="media/reel-03.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-04"><img src="media/reel-04.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-05"><img src="media/reel-05.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-06"><img src="media/reel-06.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-07"><img src="media/reel-07.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-08"><img src="media/reel-08.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-09"><img src="media/reel-09.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-10"><img src="media/reel-10.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-11"><img src="media/reel-11.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-12"><img src="media/reel-12.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-13"><img src="media/reel-13.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-14"><img src="media/reel-14.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-15"><img src="media/reel-15.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-16"><img src="media/reel-16.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="reel vid" data-v="reel-17"><img src="media/reel-17.webp" alt="" decoding="async"><video muted loop playsinline preload="none"></video></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Worked with ========== -->
+  <section class="clients">
+    <h2 class="label">Worked with</h2>
+    <div class="logos ticker" data-speed="-100" data-hover="0.5" aria-hidden="true">
+      <div class="ticker-track">
+          <div class="logo"><i class="lg1"></i></div>
+          <div class="logo"><i class="lg2"></i></div>
+          <div class="logo"><i class="lg3"></i></div>
+          <div class="logo"><i class="lg4"></i></div>
+          <div class="logo"><i class="lg5"></i></div>
+          <div class="logo"><i class="lg6"></i></div>
+          <div class="logo"><i class="lg7"></i></div>
+          <div class="logo"><i class="lg8"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Projects ========== -->
+  <section class="work">
+    <div class="work-head col">
+      <h2>Projects</h2>
+      <div class="txt">
+        <p>A few projects from the last few years: course videos, a brand built from scratch, and the motion graphics in between. Every one of them was designed first and animated second. That&#x27;s the only rule on this page.</p>
+        <p>Design first sounds slow. It&#x27;s the opposite. A title that&#x27;s planned on paper looks right the first time, and a chart that&#x27;s drawn before it moves doesn&#x27;t need fixing after. Fewer rounds for you, and it shows on screen.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== A Glimpse Into Motion ========== -->
+  <section class="glimpse">
+    <div class="glimpse-in col">
+      <div class="glimpse-l">
+        <h2 class="label">A Glimpse Into Motion</h2>
+        <div class="glimpse-b">
+          <div class="txt desk-only">
+            <p>A short compilation of recent edits from Think School&#x27;s Communication Masterclass, with only the parts worth watching left in. Ten seconds is enough to tell whether this is your kind of editing.</p>
+            <p>Look at the motion graphics. Each one was designed first and animated second, which is why the colours, the type and the layout feel like one video rather than graphics dropped on top of an edit. That&#x27;s design-first editing, in motion.</p>
+          </div>
+          <div class="txt phone-only">
+            <p>Recent edits from Think School&#x27;s Communication Masterclass, trimmed to the good parts. Ten seconds is enough.</p>
+          </div>
+          <div class="pills"><a class="pill" href="https://www.youtube.com/watch?v=4IjcGaKNtWc" target="_blank" rel="noopener">VIDEO 01</a><a class="pill" href="https://www.youtube.com/watch?v=sreMeWiaQRk" target="_blank" rel="noopener">VIDEO 02</a><a class="pill" href="https://www.youtube.com/watch?v=eDyVGYX8wVw" target="_blank" rel="noopener">VIDEO 03</a><a class="pill" href="https://www.youtube.com/watch?v=4ueS3dhc2gg" target="_blank" rel="noopener">VIDEO 04</a></div>
+        </div>
+      </div>
+      <div class="glimpse-v vid" data-v="glimpse" data-sm="1" data-auto><img src="media/glimpse.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+    </div>
+  </section>
+
+  <!-- ========== How To Startup ========== -->
+  <section class="hts col">
+    <div class="head">
+      <h2 class="label">How To Startup</h2>
+      <div class="txt desk-only">
+        <p>How To Startup is Think School&#x27;s flagship course on building a company, and these are some of the motion graphics made for it: charts, titles and animated explainers that go with the lessons. The numbers were checked against their sources, and anything the video didn&#x27;t need was trimmed out.</p>
+        <p>The work ran from the set and the shoot through to the final edit with two junior editors, and the aim was to give the whole course one look that holds together from start to finish.</p>
+      </div>
+      <div class="txt phone-only">
+        <p>Motion graphics for Think School&#x27;s flagship course on building a company. Every number checked, one look from start to finish.</p>
+      </div>
+    </div>
+    <div class="strips">
+      <div class="strip ticker" data-speed="-100" data-hover="0.5" aria-hidden="true">
+        <div class="ticker-track">
+          <div class="clip vid" data-v="hts-a1" data-sm="1"><img src="media/hts-a1.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a2" data-sm="1"><img src="media/hts-a2.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a3" data-sm="1"><img src="media/hts-a3.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a4" data-sm="1"><img src="media/hts-a4.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a5" data-sm="1"><img src="media/hts-a5.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a6" data-sm="1"><img src="media/hts-a6.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a7" data-sm="1"><img src="media/hts-a7.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a8" data-sm="1"><img src="media/hts-a8.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-a9" data-sm="1"><img src="media/hts-a9.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+        </div>
+      </div>
+      <div class="strip ticker" data-speed="100" data-hover="0.5" aria-hidden="true">
+        <div class="ticker-track">
+          <div class="clip vid" data-v="hts-b1" data-sm="1"><img src="media/hts-b1.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b2" data-sm="1"><img src="media/hts-b2.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b3" data-sm="1"><img src="media/hts-b3.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b4" data-sm="1"><img src="media/hts-b4.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b5" data-sm="1"><img src="media/hts-b5.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b6" data-sm="1"><img src="media/hts-b6.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b7" data-sm="1"><img src="media/hts-b7.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b8" data-sm="1"><img src="media/hts-b8.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-b9" data-sm="1"><img src="media/hts-b9.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+        </div>
+      </div>
+      <div class="hts-cap">
+        <div class="txt desk-only">
+          <p>Charts from the course. Dull numbers, designed properly. Marshall Eriksen would approve.</p>
+        </div>
+        <div class="txt phone-only">
+          <p>Charts from the course. Marshall Eriksen would approve.</p>
+        </div>
+        <div class="strip ticker" data-speed="-100" data-hover="0.5" aria-hidden="true">
+          <div class="ticker-track">
+          <div class="clip vid" data-v="hts-c1" data-sm="1"><img src="media/hts-c1.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-c2" data-sm="1"><img src="media/hts-c2.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-c3" data-sm="1"><img src="media/hts-c3.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-c4" data-sm="1"><img src="media/hts-c4.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-c5" data-sm="1"><img src="media/hts-c5.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          <div class="clip vid" data-v="hts-c6" data-sm="1"><img src="media/hts-c6.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== QCM ========== -->
+  <section class="qcm">
+    <div class="qcm-top col">
+      <div class="head">
+        <h2 class="label">QCM</h2>
+        <div class="txt desk-only">
+          <p>Think School ran a program called Quick Commerce Masterclass for small and mid-sized business owners who sell food or beauty products and want to grow faster on quick commerce. Only 100 of them got in. They learned from Ganesh Prasad of Think School and Kiran Shah, who built Go Zero into a Rs 100 crore ice cream brand, mostly through quick commerce. The Swiggy Instamart team explained what the platform expects from a brand. Arjun Vaidya, who sold Dr. Vaidya&#x27;s and now runs V3 Ventures, sat on the investor panel. Everyone in that room builds or funds brands for a living, so the brand had to hold up in front of them.</p>
+          <p>The identity, posters, social posts, video design and set design came from a small team: three juniors on the videos, the writer on the ideas, and one creative lead keeping it all in one voice. Version one was Swiggy orange, so anyone who orders on quick commerce would feel at home. It also looked like Swiggy, and Swiggy would have swallowed us. So it went blue. The guideline is on version 9.0.3, because a brand this public earns the extra rounds.</p>
+        </div>
+        <div class="txt phone-only">
+          <p>Think School&#x27;s 100-seat masterclass for food and beauty brands. Logo, posters, social, video and set design. Version one was Swiggy orange. It went blue.</p>
+        </div>
+      </div>
+      <button type="button" class="long" data-long="qcm" style="--blur:10px" aria-haspopup="dialog" aria-label="Quick Commerce Masterclass brand guideline"><img src="assets/img/qcm-cover.webp" width="1280" height="673" alt="" loading="lazy" decoding="async" draggable="false"><span></span></button>
+    </div>
+    <div class="qcm-video">
+      <div class="col vid" data-v="qcm" data-sm="1" data-auto><img src="media/qcm.webp" alt="" loading="lazy" decoding="async"><video muted loop playsinline preload="none"></video></div>
+    </div>
+    <div class="qcm-grid">
+      <div class="col desk-only">
+        <div class="grid grid-5">
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-01.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.7006;border-radius:10px 5px 5px"><img src="assets/img/qcm-01.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-02.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.3304;border-radius:5px 5px 5px 10px"><img src="assets/img/qcm-02.webp" width="640" height="480" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-03.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.9399"><img src="assets/img/qcm-03.webp" width="640" height="480" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-04.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:3.6375"><img src="assets/img/qcm-04.webp" width="640" height="173" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-05.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.3002"><img src="assets/img/qcm-05.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-06.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.7538"><img src="assets/img/qcm-06.webp" width="640" height="360" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-07.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.5003"><img src="assets/img/qcm-07.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-08.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.4873"><img src="assets/img/qcm-08.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-09.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.5003;border-radius:5px 10px 5px 5px"><img src="assets/img/qcm-09.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-10.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.4873;border-radius:5px 5px 10px"><img src="assets/img/qcm-10.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col phone-only">
+        <div class="grid grid-5">
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-01.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.7016;border-radius:10px 5px 5px"><img src="assets/img/qcm-01.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-07.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.5014"><img src="assets/img/qcm-07.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-04.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:3.6339"><img src="assets/img/qcm-04.webp" width="640" height="173" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-10.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.4868;border-radius:5px 5px 10px"><img src="assets/img/qcm-10.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-03.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.9404"><img src="assets/img/qcm-03.webp" width="640" height="480" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-09.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.5014;border-radius:5px 10px 5px 5px"><img src="assets/img/qcm-09.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-06.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.7545"><img src="assets/img/qcm-06.webp" width="640" height="360" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-05.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.301"><img src="assets/img/qcm-05.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-02.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.33;border-radius:5px 5px 5px 10px"><img src="assets/img/qcm-02.webp" width="640" height="480" alt="" loading="lazy" decoding="async"></div>
+            <div class="t" data-zoom="assets/img/zoom/qcm-08.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.4868"><img src="assets/img/qcm-08.webp" width="640" height="426" alt="" loading="lazy" decoding="async"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== My Creative Stack ========== -->
+  <section class="stack">
+    <div class="stack-in col">
+      <div class="stack-card" aria-hidden="true">
+          <div class="icons ticker ticker--y" data-speed="-30">
+            <div class="ticker-track">
+              <div class="icon"><img src="assets/img/app-11.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-12.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-13.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+            </div>
+          </div>
+          <div class="icons ticker ticker--y" data-speed="30">
+            <div class="ticker-track">
+              <div class="icon"><img src="assets/img/app-21.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-22.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-23.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+            </div>
+          </div>
+          <div class="icons ticker ticker--y" data-speed="-30">
+            <div class="ticker-track">
+              <div class="icon"><img src="assets/img/app-31.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-32.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-33.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+            </div>
+          </div>
+          <div class="icons ticker ticker--y" data-speed="30">
+            <div class="ticker-track">
+              <div class="icon"><img src="assets/img/app-41.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-42.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+              <div class="icon"><img src="assets/img/app-43.webp" width="28" height="28" alt="" loading="lazy" decoding="async"></div>
+            </div>
+          </div>
+      </div>
+      <div class="stack-txt">
+        <h2 class="label">My Creative Stack</h2>
+        <div class="txt desk-only">
+          <p>Premiere Pro for edit, After Effects for the motion, and Illustrator and Photoshop for everything that ends up on screen. Nothing exotic. The tools decide how the work gets made, and the design decides how it looks.</p>
+          <p>Barney Stinson Says new is always better, so every new AI tool gets a fair try here, from image generators to video models. Most don&#x27;t stick. The ones that do take over the repetitive parts, which leaves more time for the timing, the polish, and figuring out what a client means by “make it pop”.</p>
+        </div>
+        <div class="txt phone-only">
+          <p>Premiere Pro, After Effects, Illustrator, Photoshop. Barney Stinson Says new is always better, so every new AI tool gets a try. The ones that stick, stay.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Meet the Editor ========== -->
+  <section class="meet">
+    <div class="meet-card col">
+      <div class="meet-bg"><img src="assets/img/meet.webp" width="1000" height="1350" alt="Satya Nayak" loading="lazy" decoding="async"></div>
+      <div class="meet-c">
+        <div class="meet-t">
+          <h3>Meet the Editor</h3>
+          <h2>Satya Nayak</h2>
+          <p class="desk-only">Senior Video Editor at Think School in Mumbai. Graphic designer since 2022, editor since 2023, and still both, so type, colour and layout get as much care as the edit. These days that includes helping a small team of junior editors get there too.</p>
+          <p class="phone-only">Senior Video Editor at Think School, Mumbai. Designer since 2022, editor since 2023, still both.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Graphics ========== -->
+  <section class="gfx">
+    <div class="gfx-top col">
+      <div class="head">
+        <h2 class="label">Graphics</h2>
+        <div class="txt desk-only">
+          <p>Othrwyse is a creative company that does ads, performance marketing, founder branding and content under one roof. They didn&#x27;t want to look like another ad agency, and the identity takes that seriously.</p>
+          <p>Ten colours, two typefaces (Gock and Neuvetica) and a cast of illustrated characters, made so the team can use them anywhere: business cards, notebooks, letterheads, decks, the website, and even the email signature.</p>
+        </div>
+        <div class="txt phone-only">
+          <p>Othrwyse didn&#x27;t want to look like another ad agency. Ten colours, two typefaces and a cast of characters, on everything down to the email signature.</p>
+        </div>
+      </div>
+      <button type="button" class="long" data-long="othrwyse" style="--blur:20px" aria-haspopup="dialog" aria-label="Othrwyse brand identity"><img src="assets/img/gfx-cover.webp" width="2448" height="1218" alt="" loading="lazy" decoding="async" draggable="false"><span></span></button>
+    </div>
+    <h2 class="label col">Creatives</h2>
+    <div class="col desk-only">
+      <div class="grid grid-7">
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-01.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.5004;border-radius:10px 5px 5px"><img src="assets/img/creative-01.webp" width="512" height="341" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-02.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.5922"><img src="assets/img/creative-02.webp" width="512" height="910" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-03.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8735"><img src="assets/img/creative-03.webp" width="512" height="816" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-04.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002;border-radius:5px 5px 5px 10px"><img src="assets/img/creative-04.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-05.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.6664"><img src="assets/img/creative-05.webp" width="512" height="768" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-06.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.3703"><img src="assets/img/creative-06.webp" width="512" height="374" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-07.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002"><img src="assets/img/creative-07.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-08.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7884"><img src="assets/img/creative-08.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-09.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002"><img src="assets/img/creative-09.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-10.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002"><img src="assets/img/creative-10.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-11.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.0"><img src="assets/img/creative-11.webp" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-12.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002"><img src="assets/img/creative-12.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-13.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002"><img src="assets/img/creative-13.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-14.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.6682"><img src="assets/img/creative-14.webp" width="512" height="840" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-15.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.1283"><img src="assets/img/creative-15.webp" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-16.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8927"><img src="assets/img/creative-16.webp" width="512" height="574" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-17.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7111"><img src="assets/img/creative-17.webp" width="512" height="768" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-18.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.0"><img src="assets/img/creative-18.webp" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-19.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.9133"><img src="assets/img/creative-19.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-20.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002"><img src="assets/img/creative-20.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-21.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7331"><img src="assets/img/creative-21.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-22.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.5064"><img src="assets/img/creative-22.webp" width="512" height="1011" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-23.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.6921"><img src="assets/img/creative-23.webp" width="512" height="741" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-24.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8002;border-radius:5px 10px 5px 5px"><img src="assets/img/creative-24.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-25.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.5627"><img src="assets/img/creative-25.webp" width="512" height="910" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-26.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.5696;border-radius:5px 5px 10px"><img src="assets/img/creative-26.webp" width="512" height="946" alt="" loading="lazy" decoding="async"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col phone-only">
+      <div class="grid grid-7">
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-01.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.4981"><img src="assets/img/creative-01.webp" width="512" height="341" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-17.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8141"><img src="assets/img/creative-17.webp" width="512" height="768" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-06.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.3684"><img src="assets/img/creative-06.webp" width="512" height="374" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-22.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.506"><img src="assets/img/creative-22.webp" width="512" height="1011" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-11.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.0"><img src="assets/img/creative-11.webp" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-26.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7848"><img src="assets/img/creative-26.webp" width="512" height="946" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-16.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.8926"><img src="assets/img/creative-16.webp" width="512" height="574" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-05.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.6661"><img src="assets/img/creative-05.webp" width="512" height="768" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-21.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7327"><img src="assets/img/creative-21.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-10.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7996"><img src="assets/img/creative-10.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-25.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.5625"><img src="assets/img/creative-25.webp" width="512" height="910" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-15.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.1273"><img src="assets/img/creative-15.webp" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-04.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7996"><img src="assets/img/creative-04.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-09.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7996"><img src="assets/img/creative-09.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-24.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7996"><img src="assets/img/creative-24.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-14.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.6683"><img src="assets/img/creative-14.webp" width="512" height="840" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-03.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.658"><img src="assets/img/creative-03.webp" width="512" height="816" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-19.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7902"><img src="assets/img/creative-19.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-08.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7941"><img src="assets/img/creative-08.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div>
+          <div class="t" data-zoom="assets/img/zoom/creative-13.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7996"><img src="assets/img/creative-13.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-02.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.5918"><img src="assets/img/creative-02.webp" width="512" height="910" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-18.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:1.0"><img src="assets/img/creative-18.webp" width="512" height="512" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-07.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7996"><img src="assets/img/creative-07.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-23.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.6282"><img src="assets/img/creative-23.webp" width="512" height="741" alt="" loading="lazy" decoding="async"></div>
+          <div class="t" data-zoom="assets/img/zoom/creative-12.webp" role="button" tabindex="0" aria-label="View this image larger" style="aspect-ratio:0.7996"><img src="assets/img/creative-12.webp" width="512" height="640" alt="" loading="lazy" decoding="async"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Tools ========== -->
+  <section class="tools">
+    <div class="head col">
+      <h2 class="label">Tools</h2>
+      <div class="txt desk-only">
+        <p>Editing comes with a lot of slow, repetitive work, so some of it got turned into tools. Daigraph turns numbers into charts you can animate. Curette pulls the numbers for every reel in one go. OpenClip turns one podcast into dozens of Reels.</p>
+        <p>Baler is the big one: your whole video production in one place, from raw footage to the final draft, with client approvals and the content calendar built in. It&#x27;s made for agencies, studios and in-house video teams, and it&#x27;s on version 82 and still changing.</p>
+      </div>
+      <div class="txt phone-only">
+        <p>Slow editing work, turned into tools. Daigraph animates charts. Curette pulls reel numbers. OpenClip turns a podcast into Reels. Baler runs the whole production.</p>
+      </div>
+    </div>
+    <div class="cards col">
+      <a class="tc tc--main" href="https://balerapp.com" target="_blank" rel="noopener" aria-label="Baler: open website">
+        <span class="tc-m"><img src="assets/img/tool-baler.webp" width="1200" height="630" alt="Baler" loading="lazy" decoding="async" draggable="false"></span>
+        <span class="tc-i">
+          <span class="tc-t"><span class="tc-n">Baler</span><span class="tc-d">Your whole video production, in one place.</span></span>
+          <span class="tc-x"><span class="tc-tag">Flagship</span><span class="tc-go"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></span>
+        </span>
+      </a>
+      <div class="cards-row">
+        <button type="button" class="tc" data-long="daigraph" data-shade="rgba(0,0,0,.9)" aria-haspopup="dialog" aria-label="Daigraph: view full case study">
+          <span class="tc-m"><img src="assets/img/tool-daigraph.webp" width="800" height="450" alt="Daigraph" loading="lazy" decoding="async" draggable="false"></span>
+          <span class="tc-i">
+            <span class="tc-t"><span class="tc-n">Daigraph</span><span class="tc-d">Type your numbers, get a chart you can animate.</span></span>
+            <span class="tc-x"><span class="tc-tag">Chart animation</span><span class="tc-go"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></span>
+          </span>
+        </button>
+        <button type="button" class="tc" data-long="curette" data-shade="rgba(0,0,0,.9)" aria-haspopup="dialog" aria-label="Curette: view full case study">
+          <span class="tc-m"><img src="assets/img/tool-curette.webp" width="800" height="450" alt="Curette" loading="lazy" decoding="async" draggable="false"></span>
+          <span class="tc-i">
+            <span class="tc-t"><span class="tc-n">Curette</span><span class="tc-d">Every reel&#x27;s numbers, pulled in one go.</span></span>
+            <span class="tc-x"><span class="tc-tag">Reel analytics</span><span class="tc-go"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></span>
+          </span>
+        </button>
+        <button type="button" class="tc" data-long="openclip" data-shade="rgba(0,0,0,.9)" aria-haspopup="dialog" aria-label="OpenClip: view full case study">
+          <span class="tc-m"><img src="assets/img/tool-openclip.webp" width="800" height="466" alt="OpenClip" loading="lazy" decoding="async" draggable="false"></span>
+          <span class="tc-i">
+            <span class="tc-t"><span class="tc-n">OpenClip</span><span class="tc-d">Turns one long podcast into dozens of Reels.</span></span>
+            <span class="tc-x"><span class="tc-tag">Podcast clipping</span><span class="tc-go"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10L10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Experience ========== -->
+  <section class="exp">
+    <div class="exp-in col">
+      <h2 class="label">Experience</h2>
+      <div class="exp-rows">
+          <div class="exp-row"><div class="exp-line"><div class="exp-who"><span>Senior Video Editor</span><span>Think School</span></div><div class="exp-when">Aug 2025 – Present</div></div></div>
+          <div class="exp-row"><div class="exp-line"><div class="exp-who"><span>Video Editor</span><span>DAM Networks</span></div><div class="exp-when">Aug 2023 – Jul 2025</div></div></div>
+          <div class="exp-row"><div class="exp-line"><div class="exp-who"><span>Graphic Designer</span><span>DAM Networks</span></div><div class="exp-when">Nov 2022 – Jul 2025</div></div></div>
+          <div class="exp-row"><div class="exp-line"><div class="exp-who"><span>Graphic Designer Intern</span><span>Industrial Engineering Services</span></div><div class="exp-when">Nov 2022 – Jul 2025</div></div></div>
+          <div class="exp-row"><div class="exp-line"><div class="exp-who"><span>Graphic Designer Intern</span><span>Inventive Cafe</span></div><div class="exp-when">2015-2018</div></div></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ========== Contact ========== -->
+<footer class="foot col" id="contact">
+  <div class="foot-in">
+    <div class="txt desk-only">
+      <p>Got a video that needs editing, a brand that needs a face, or a campaign that needs both? Write in with what it is and when you need it. You&#x27;ll hear back within 29 hours.</p>
+      <p>Based in Mumbai, happy to work with teams anywhere. Bring a brief and a deadline. If all you have is a rough idea, bring that too. Challenge accepted.</p>
+    </div>
+    <div class="txt phone-only">
+      <p>A video, a brand, or both? Write in with what it is and when you need it. You&#x27;ll hear back within 29 hours.</p>
+      <p>Based in Mumbai, working with teams anywhere. Challenge accepted.</p>
+    </div>
+    <div class="foot-r">
+      <nav class="links" aria-label="Contact"><a data-link="mail">Mail</a><a data-link="linkedin">LinkedIn</a><a data-link="instagram">Instagram</a><a data-link="whatsapp">WhatsApp</a><a data-link="call">Call</a></nav>
+      <p class="talk"><span><span class="w">Let&#x27;s</span> <span class="w">talk</span></span></p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
