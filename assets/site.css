@@ -172,6 +172,16 @@ button{font:inherit;color:inherit;border:0;border-radius:0;background:none;margi
 .meet-t{max-width:540px;display:flex;flex-direction:column;gap:28px;align-items:flex-start}
 .meet-t h2{font:500 64px/1 var(--nm);letter-spacing:-.02em;margin-bottom:10px}
 .meet-t p{font:400 16px/1.6 var(--inter);white-space:pre-wrap}
+/* desktop: the card has the shape of the QCM and Othrwyse preview windows (2.125:1), so the three are the same height at every screen width.
+   The photo is as wide as the card and scales with it. Its top edge starts 150px down (the scroll drift at mid-screen), then moves up by
+   20.76% of its own height: with the card centred on screen, the hair top sits 4.1% of the card's width below the card's top edge. */
+@media (min-width:1200px){
+  .meet{height:auto}
+  .meet-card{height:auto;aspect-ratio:2.125}
+  .meet-bg{align-items:flex-start}
+  .meet-bg img{height:auto;margin-top:150px;transform:translateY(-20.76%)}
+  .meet-c{position:absolute;inset:0;height:auto}
+}
 
 /* ---------- graphics ---------- */
 .gfx{padding:50px 0;display:flex;flex-direction:column;gap:40px}
