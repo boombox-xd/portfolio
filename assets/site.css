@@ -166,7 +166,7 @@ button{font:inherit;color:inherit;border:0;border-radius:0;background:none;margi
 .meet{height:650px;padding:60px 0 50px}
 .meet-card{position:relative;height:100%;overflow:hidden;border-radius:10px;background:#000}
 .meet-bg{position:absolute;top:0;left:0;width:100%;height:calc(100% + 300px);display:flex;justify-content:center;align-items:center;transform:translate3d(0,var(--meet-y,0px),0);will-change:transform}
-.meet-bg img{flex:none;width:100%;height:100%;object-fit:cover}
+.meet-bg img{flex:none;width:100%;height:100%;object-fit:cover;object-position:50% 23.8%}
 .meet-card::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;display:none;background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.62) 34%,rgba(0,0,0,.28) 55%,rgba(0,0,0,0) 75%)}
 .meet-c{position:relative;z-index:2;width:100%;height:100%;padding:0 5%;display:flex;justify-content:flex-start;align-items:center;color:var(--cream)}
 .meet-t{max-width:540px;display:flex;flex-direction:column;gap:28px;align-items:flex-start}
@@ -294,6 +294,7 @@ html.cursor-on .cur-tag.on{display:block}
   .qcm-top,.gfx-top{gap:32px;padding-top:60px}
   .meet{height:526px}
   .meet-bg{justify-content:flex-end}
+  .meet-bg img{object-position:50% 17.3%}
   .meet-card::after{display:block}
   .meet-c{align-items:flex-end;padding:5%}
   .meet-t{width:42%;max-width:42%}
@@ -379,7 +380,7 @@ html.cursor-on .cur-tag.on{display:block}
   .meet{height:auto;padding:64px 0 0}
   .meet-card{height:420px}
   .meet-bg{height:100%;transform:none;justify-content:flex-end}
-  .meet-bg img{width:127%;height:135%;transform:translate(57px,-67px)}
+  .meet-bg img{width:127%;height:135%;object-position:50% 23.8%;transform:translate(5.9%,-9.5px)}
   .meet-card::before{content:"";position:absolute;inset:0;z-index:1;background:#000;opacity:.2;pointer-events:none}
   .meet-card::after{display:block}
   .meet-c{align-items:flex-end;padding:6% 5%}
