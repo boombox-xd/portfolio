@@ -449,7 +449,7 @@
     function ask() { scale = down ? 0.75 : over ? 1.5 : 1; if (!queued) { queued = true; win.requestAnimationFrame(paint); } }
     function under(t) {
       t = t && t.closest ? t : null;
-      over = !!(t && t.closest("a[href],.links a,button,[role=button]:not(.t),.long,.tc"));
+      over = !!(t && t.closest("a[href],.links a,button:not(.long),[role=button]:not(.t),.tc"));   // the ring grows over links and buttons, but not over the long previews: there it looks the same as over the Creatives
       look = !!(t && t.closest(".long,.grid-7,.grid-5,.zoom,.zoom-img"));    // the long previews, the Creatives and QCM pictures, and a picture opened from them
     }
     pointAgain = function () { if (shown) { under(doc.elementFromPoint(x, y)); ask(); } };
