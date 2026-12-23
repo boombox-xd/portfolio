@@ -286,6 +286,8 @@ html.cursor-on .cur{opacity:1}
 /* the "take a look" tag that rides beside the pointer over the long previews and the Creatives */
 .cur-tag{position:fixed;top:0;left:0;z-index:90;display:none;padding:8.25px 13.4px;border-radius:22px;background:#fff;color:#000;font:500 15px/10.5px var(--nm);white-space:nowrap;pointer-events:none;will-change:transform}
 html.cursor-on .cur-tag.on{display:block}
+/* over the two long previews (QCM and Othrwyse) the tag is 1.6 times the size */
+.cur-tag.big{padding:13px 21px;border-radius:36px;font-size:24px;line-height:17px}
 
 /* ================= tablet: 810 to 1199 ================= */
 @media (min-width:810px) and (max-width:1199.98px){

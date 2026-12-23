@@ -438,12 +438,13 @@
     tag.className = "cur-tag"; tag.setAttribute("aria-hidden", "true"); tag.textContent = "take a look";
     ring.style.transition = "transform .05s linear";
     doc.body.appendChild(tag); doc.body.appendChild(ring); doc.body.appendChild(dot);
-    var x = 0, y = 0, scale = 1, down = false, over = false, look = false, tagOn = false, queued = false, shown = false;
+    var x = 0, y = 0, scale = 1, down = false, over = false, look = false, big = false, tagOn = false, tagBig = false, queued = false, shown = false;
     function paint() {
       queued = false;
       dot.style.transform = "translate3d(" + x + "px," + y + "px,0)";
       ring.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + scale + ")";
-      if (look) tag.style.transform = "translate3d(" + (x + 20) + "px," + y + "px,0) translateY(-50%)";   // 20px to the right of the pointer
+      if (look) tag.style.transform = "translate3d(" + (x + (big ? 24 : 20)) + "px," + y + "px,0) translateY(-50%)";   // 20px to the right of the pointer, 24px for the larger tag
+      if (big !== tagBig) { tagBig = big; tag.classList.toggle("big", big); }
       if (look !== tagOn) { tagOn = look; tag.classList.toggle("on", look); }
     }
     function ask() { scale = down ? 0.75 : over ? 1.5 : 1; if (!queued) { queued = true; win.requestAnimationFrame(paint); } }
@@ -451,6 +452,7 @@
       t = t && t.closest ? t : null;
       over = !!(t && t.closest("a[href],.links a,button,[role=button]:not(.t),.long,.tc"));
       look = !!(t && t.closest(".long,.grid-7,.grid-5,.zoom,.zoom-img"));    // the long previews, the Creatives and QCM pictures, and a picture opened from them
+      big = !!(t && t.closest(".long"));                                      // over the two long previews (QCM, Othrwyse) the tag is larger
     }
     pointAgain = function () { if (shown) { under(doc.elementFromPoint(x, y)); ask(); } };
     doc.addEventListener("mousemove", function (e) {
